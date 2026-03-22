@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: Home Registry Service API
+  version: 1.0.0
+  description: API for houses, rooms, sensors, and heating devices metadata.
+servers:
+  - url: https://registry.smart-home.local/api/v1
+tags:
+  - name: Homes
+  - name: Rooms
+  - name: Sensors
+  - name: Devices
+paths:
+  /homes:
+    get:
+      tags: [Homes]
+      summary: List homes available to current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Home list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Home'
+    post:
+      tags: [Homes]
+      summary: Create a home
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHomeRequest'
+      responses:
+        '201':
+          description: Home created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+  /homes/{homeId}/rooms:
+    get:
+      tags: [Rooms]
+      summary: List rooms in a home
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      responses:
+        '200':
+          description: Room list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+    post:
+      tags: [Rooms]
+      summary: Add room to home
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomRequest'
+      responses:
+        '201':
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+  /homes/{homeId}/sensors:
+    get:
+      tags: [Sensors]
+      summary: List sensors in a home
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      responses:
+        '200':
+          description: Sensor list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sensor'
+  /rooms/{roomId}/devices:
+    get:
+      tags: [Devices]
+      summary: List heating devices in a room
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+      responses:
+        '200':
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HeatingDevice'
+    post:
+      tags: [Devices]
+      summary: Register heating device in a room
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHeatingDeviceRequest'
+      responses:
+        '201':
+          description: Device registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeatingDevice'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    HomeId:
+      name: homeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Home:
+      type: object
+      required: [id, ownerId, name, address]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Country House
+        address:
+          type: string
+          example: 10 Garden Street
+    CreateHomeRequest:
+      type: object
+      required: [name, address]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+    Room:
+      type: object
+      required: [id, homeId, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        homeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Living Room
+    CreateRoomRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+    Sensor:
+      type: object
+      required: [id, roomId, type, location]
+      properties:
+        id:
+          type: string
+          format: uuid
+        roomId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Living Room
+    HeatingDevice:
+      type: object
+      required: [id, roomId, type, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        roomId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: boiler
+        status:
+          type: string
+          example: offline
+    CreateHeatingDeviceRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          example: radiator

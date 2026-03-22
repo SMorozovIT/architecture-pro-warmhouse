@@ -1,0 +1,32 @@
+@startuml TelemetryServiceComponents
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - Components\nTelemetry Service
+
+Container_Boundary(telemetry_service, "Telemetry Service") {
+  Component(telemetry_ingest_api, "Telemetry Ingest API", "Ingress controller", "Принимает показания от датчиков и edge-адаптеров.")
+  Component(measurement_normalizer, "Measurement Normalizer", "Domain component", "Нормализует единицы измерения, timestamp и sensor metadata.")
+  Component(telemetry_application_service, "Telemetry Application Service", "Application service", "Сохраняет показания и обновляет текущий snapshot.")
+  Component(telemetry_query_api, "Telemetry Query API", "REST controller", "Выдаёт текущее значение и историю температур.")
+  Component(telemetry_repository, "Telemetry Repository", "Persistence adapter", "Работает с историей и текущим состоянием датчиков.")
+  Component(telemetry_event_publisher, "Telemetry Event Publisher", "Integration adapter", "Публикует события о новых измерениях.")
+}
+
+ContainerDb(telemetry_db, "Telemetry DB", "Timeseries/PostgreSQL", "История измерений и текущие значения")
+Container(api_gateway, "API Gateway / BFF", "HTTP API", "Внешняя точка входа для чтения данных.")
+Container(message_broker, "Message Broker", "Kafka / RabbitMQ", "События телеметрии.")
+Container_Ext(sensors, "Температурные датчики", "IoT devices", "Источник измерений.")
+
+Rel(sensors, telemetry_ingest_api, "Передают показания", "HTTPS / MQTT adapter")
+Rel(telemetry_ingest_api, measurement_normalizer, "Нормализует входящее измерение")
+Rel(measurement_normalizer, telemetry_application_service, "Передаёт валидированное измерение")
+Rel(telemetry_application_service, telemetry_repository, "Сохраняет history и snapshot")
+Rel(telemetry_application_service, telemetry_event_publisher, "Публикует доменное событие")
+Rel(telemetry_query_api, telemetry_repository, "Читает текущие и исторические данные")
+Rel(api_gateway, telemetry_query_api, "Запрашивает телеметрию", "HTTPS/JSON")
+Rel(telemetry_repository, telemetry_db, "Читает и записывает", "SQL")
+Rel(telemetry_event_publisher, message_broker, "Публикует события", "AMQP / Kafka")
+
+@enduml

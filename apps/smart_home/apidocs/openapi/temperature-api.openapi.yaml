@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: Temperature API
+  version: 1.0.0
+  description: Random temperature provider used by other services.
+servers:
+  - url: http://localhost:8081
+paths:
+  /health:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /temperature:
+    get:
+      summary: Get temperature by location or sensorId
+      parameters:
+        - name: location
+          in: query
+          schema:
+            type: string
+            example: Living Room
+        - name: sensorId
+          in: query
+          schema:
+            type: string
+            example: '1'
+      responses:
+        '200':
+          description: Temperature reading
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemperatureResponse'
+  /temperature/{sensorId}:
+    get:
+      summary: Get temperature by sensorId in path
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: '1'
+        - name: location
+          in: query
+          schema:
+            type: string
+            example: Living Room
+      responses:
+        '200':
+          description: Temperature reading
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemperatureResponse'
+components:
+  schemas:
+    TemperatureResponse:
+      type: object
+      properties:
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+          example: C
+        timestamp:
+          type: string
+          format: date-time
+        location:
+          type: string
+          example: Living Room
+        status:
+          type: string
+          example: active
+        sensor_id:
+          type: string
+          example: '1'
+        sensor_type:
+          type: string
+          example: temperature
+        description:
+          type: string
+          example: Randomly generated temperature reading

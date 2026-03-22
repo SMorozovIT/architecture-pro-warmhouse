@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"smarthome/apidocs"
 	"smarthome/db"
 	"smarthome/handlers"
 	"smarthome/services"
@@ -27,13 +28,19 @@ func main() {
 
 	log.Println("Connected to database successfully")
 
-	// Initialize temperature service
-	temperatureAPIURL := getEnv("TEMPERATURE_API_URL", "http://temperature-api:8081")
-	temperatureService := services.NewTemperatureService(temperatureAPIURL)
-	log.Printf("Temperature service initialized with API URL: %s\n", temperatureAPIURL)
+	// Initialize microservice clients
+	telemetryServiceURL := getEnv("TELEMETRY_SERVICE_URL", "http://telemetry-service:8082")
+	telemetryService := services.NewTelemetryService(telemetryServiceURL)
+	log.Printf("Telemetry service initialized with API URL: %s\n", telemetryServiceURL)
+
+	deviceControlServiceURL := getEnv("DEVICE_CONTROL_SERVICE_URL", "http://device-control-service:8083")
+	deviceControlService := services.NewDeviceControlService(deviceControlServiceURL)
+	log.Printf("Device control service initialized with API URL: %s\n", deviceControlServiceURL)
 
 	// Initialize router
 	router := gin.Default()
+
+	apidocs.RegisterRoutes(router)
 
 	// Health check endpoint
 	router.GET("/health", func(c *gin.Context) {
@@ -46,8 +53,11 @@ func main() {
 	apiRoutes := router.Group("/api/v1")
 
 	// Register sensor routes
-	sensorHandler := handlers.NewSensorHandler(database, temperatureService)
+	sensorHandler := handlers.NewSensorHandler(database, telemetryService)
 	sensorHandler.RegisterRoutes(apiRoutes)
+
+	deviceHandler := handlers.NewDeviceHandler(deviceControlService)
+	deviceHandler.RegisterRoutes(apiRoutes)
 
 	// Start server
 	srv := &http.Server{

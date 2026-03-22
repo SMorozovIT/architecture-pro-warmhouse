@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Identity & Access Service API
+  version: 1.0.0
+  description: API for authentication, token refresh, and access checks.
+servers:
+  - url: https://identity.smart-home.local/api/v1
+tags:
+  - name: Authentication
+  - name: Authorization
+paths:
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate user and issue tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Tokens issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          description: Invalid credentials
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Access token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '401':
+          description: Refresh token invalid or expired
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke refresh token
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Session revoked
+  /access/check:
+    post:
+      tags: [Authorization]
+      summary: Check whether user can access a resource
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCheckRequest'
+      responses:
+        '200':
+          description: Access evaluation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCheckResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: owner@example.com
+        password:
+          type: string
+          format: password
+          example: StrongPassword123
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          example: eyJhbGciOi...
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 3600
+    AccessCheckRequest:
+      type: object
+      required: [subjectId, resourceType, resourceId, action]
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        resourceType:
+          type: string
+          example: home
+        resourceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          example: control_heating
+    AccessCheckResponse:
+      type: object
+      required: [allowed]
+      properties:
+        allowed:
+          type: boolean
+        reason:
+          type: string
+          example: User is owner of the home

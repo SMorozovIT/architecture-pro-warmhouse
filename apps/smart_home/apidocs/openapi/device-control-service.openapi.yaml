@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Device Control Service API
+  version: 1.0.0
+  description: Manages virtual heater devices and applies turn_on/turn_off commands.
+servers:
+  - url: http://localhost:8083
+paths:
+  /health:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/v1/devices:
+    get:
+      summary: List devices
+      responses:
+        '200':
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+    post:
+      summary: Create a new device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreate'
+      responses:
+        '201':
+          description: Device created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid payload
+  /api/v1/devices/{id}:
+    get:
+      summary: Get device by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: heater-1
+      responses:
+        '200':
+          description: Device details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '404':
+          description: Device not found
+  /api/v1/devices/{id}/commands:
+    post:
+      summary: Execute a device command
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: heater-1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCommandRequest'
+      responses:
+        '200':
+          description: Command applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid command
+        '404':
+          description: Device not found
+components:
+  schemas:
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          example: heater-1
+        name:
+          type: string
+          example: Living Room Heater
+        location:
+          type: string
+          example: Living Room
+        type:
+          type: string
+          example: heater
+        state:
+          type: string
+          example: on
+        status:
+          type: string
+          example: applied
+        last_command:
+          allOf:
+            - $ref: '#/components/schemas/DeviceCommand'
+          nullable: true
+    DeviceCreate:
+      type: object
+      required: [name, location]
+      properties:
+        id:
+          type: string
+          example: heater-office
+        name:
+          type: string
+          example: Office Heater
+        location:
+          type: string
+          example: Office
+    DeviceCommandRequest:
+      type: object
+      required: [command]
+      properties:
+        command:
+          type: string
+          enum: [turn_on, turn_off]
+    DeviceCommand:
+      type: object
+      properties:
+        command:
+          type: string
+          example: turn_on
+        executed_at:
+          type: string
+          format: date-time

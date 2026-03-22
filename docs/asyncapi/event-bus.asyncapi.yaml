@@ -1,0 +1,100 @@
+asyncapi: 2.6.0
+info:
+  title: Smart Home Event Bus
+  version: 1.0.0
+  description: AsyncAPI contract for events exchanged between telemetry, device control, and legacy integration.
+defaultContentType: application/json
+servers:
+  rabbitmq:
+    url: rabbitmq.smart-home.local:5672
+    protocol: amqp
+channels:
+  telemetry.measurement.received:
+    description: New temperature measurement accepted by Telemetry Service
+    publish:
+      operationId: publishTelemetryMeasurement
+      message:
+        $ref: '#/components/messages/TelemetryMeasurementReceived'
+  device.heating.command.created:
+    description: Heating command created by Device Control Service
+    publish:
+      operationId: publishHeatingCommand
+      message:
+        $ref: '#/components/messages/HeatingCommandCreated'
+  device.heating.command.status.changed:
+    description: Device acknowledged or failed command execution
+    subscribe:
+      operationId: consumeHeatingCommandStatus
+      message:
+        $ref: '#/components/messages/HeatingCommandStatusChanged'
+components:
+  messages:
+    TelemetryMeasurementReceived:
+      name: TelemetryMeasurementReceived
+      payload:
+        $ref: '#/components/schemas/TelemetryMeasurementPayload'
+    HeatingCommandCreated:
+      name: HeatingCommandCreated
+      payload:
+        $ref: '#/components/schemas/HeatingCommandPayload'
+    HeatingCommandStatusChanged:
+      name: HeatingCommandStatusChanged
+      payload:
+        $ref: '#/components/schemas/HeatingCommandStatusPayload'
+  schemas:
+    TelemetryMeasurementPayload:
+      type: object
+      required: [eventId, sensorId, value, unit, measuredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        sensorId:
+          type: string
+          format: uuid
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+          example: C
+        measuredAt:
+          type: string
+          format: date-time
+    HeatingCommandPayload:
+      type: object
+      required: [eventId, commandId, deviceId, action, createdAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        commandId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [turn_on, turn_off]
+        createdAt:
+          type: string
+          format: date-time
+    HeatingCommandStatusPayload:
+      type: object
+      required: [eventId, commandId, status, timestamp]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        commandId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [queued, sent, acknowledged, failed]
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: string

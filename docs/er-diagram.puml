@@ -1,0 +1,150 @@
+@startuml SmartHomeERD
+
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title ER Diagram\nSmart Home Microservice Data Model
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  email : varchar
+  password_hash : varchar
+  status : varchar
+  created_at : timestamptz
+}
+
+entity "roles" as roles {
+  * id : uuid <<PK>>
+  --
+  code : varchar
+  name : varchar
+}
+
+entity "user_roles" as user_roles {
+  * user_id : uuid <<FK>>
+  * role_id : uuid <<FK>>
+  --
+  assigned_at : timestamptz
+}
+
+entity "refresh_tokens" as refresh_tokens {
+  * id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  token_hash : varchar
+  expires_at : timestamptz
+  revoked_at : timestamptz
+}
+
+entity "homes" as homes {
+  * id : uuid <<PK>>
+  --
+  owner_id : uuid <<FK>>
+  name : varchar
+  address : varchar
+  created_at : timestamptz
+}
+
+entity "rooms" as rooms {
+  * id : uuid <<PK>>
+  --
+  home_id : uuid <<FK>>
+  name : varchar
+  floor : integer
+}
+
+entity "sensors" as sensors {
+  * id : uuid <<PK>>
+  --
+  room_id : uuid <<FK>>
+  external_key : varchar
+  type : varchar
+  status : varchar
+  installed_at : timestamptz
+}
+
+entity "heating_devices" as heating_devices {
+  * id : uuid <<PK>>
+  --
+  room_id : uuid <<FK>>
+  external_key : varchar
+  device_type : varchar
+  status : varchar
+  last_known_state : varchar
+}
+
+entity "telemetry_readings" as telemetry_readings {
+  * id : uuid <<PK>>
+  --
+  sensor_id : uuid <<FK>>
+  measured_at : timestamptz
+  temperature_c : decimal
+  received_at : timestamptz
+}
+
+entity "telemetry_snapshots" as telemetry_snapshots {
+  * sensor_id : uuid <<PK, FK>>
+  --
+  last_reading_id : uuid <<FK>>
+  current_temperature_c : decimal
+  measured_at : timestamptz
+}
+
+entity "heating_commands" as heating_commands {
+  * id : uuid <<PK>>
+  --
+  device_id : uuid <<FK>>
+  requested_by : uuid <<FK>>
+  command_type : varchar
+  status : varchar
+  requested_at : timestamptz
+  completed_at : timestamptz
+}
+
+entity "device_status_history" as device_status_history {
+  * id : uuid <<PK>>
+  --
+  device_id : uuid <<FK>>
+  command_id : uuid <<FK>>
+  status : varchar
+  reported_at : timestamptz
+  details : text
+}
+
+roles ||--o{ user_roles : grants
+users ||--o{ user_roles : receives
+users ||--o{ refresh_tokens : owns
+users ||--o{ homes : owns
+homes ||--o{ rooms : contains
+rooms ||--o{ sensors : contains
+rooms ||--o{ heating_devices : contains
+sensors ||--o{ telemetry_readings : produces
+sensors ||--|| telemetry_snapshots : has_current_state
+telemetry_readings ||--o| telemetry_snapshots : last_reading
+users ||--o{ heating_commands : requests
+heating_devices ||--o{ heating_commands : executes
+heating_devices ||--o{ device_status_history : reports
+heating_commands ||--o{ device_status_history : tracks
+
+note bottom of users
+Identity & Access Service
+end note
+
+note bottom of homes
+Home Registry Service
+end note
+
+note bottom of telemetry_readings
+Telemetry Service
+end note
+
+note bottom of heating_commands
+Device Control Service
+end note
+
+@enduml

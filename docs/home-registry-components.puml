@@ -1,0 +1,30 @@
+@startuml HomeRegistryComponents
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - Components\nHome Registry Service
+
+Container_Boundary(home_registry_service, "Home Registry Service") {
+  Component(registry_api, "Registry API", "REST controller", "Операции над домами, комнатами, датчиками и устройствами.")
+  Component(ownership_policy, "Ownership Policy", "Domain component", "Проверяет принадлежность объектов пользователю.")
+  Component(asset_catalog, "Asset Catalog", "Application service", "Управляет жизненным циклом устройств и датчиков.")
+  Component(registry_repository, "Registry Repository", "Persistence adapter", "Сохраняет и загружает структуру дома и каталоги оборудования.")
+  Component(domain_event_publisher, "Domain Event Publisher", "Integration adapter", "Публикует события об изменении состава устройств.")
+}
+
+ContainerDb(home_registry_db, "Home Registry DB", "PostgreSQL", "Дома, комнаты, датчики, отопительные устройства")
+Container(api_gateway, "API Gateway / BFF", "HTTP API", "Внешняя точка входа.")
+Container(message_broker, "Message Broker", "Kafka / RabbitMQ", "Интеграционные события.")
+Container(device_control_service, "Device Control Service", "Service", "Использует сведения о составе и принадлежности устройств.")
+
+Rel(api_gateway, registry_api, "CRUD и запросы каталога", "HTTPS/JSON")
+Rel(device_control_service, registry_api, "Получает метаданные устройств", "HTTPS/JSON")
+Rel(registry_api, ownership_policy, "Проверяет право доступа")
+Rel(registry_api, asset_catalog, "Запускает прикладные сценарии")
+Rel(asset_catalog, registry_repository, "Читает и записывает доменную модель")
+Rel(asset_catalog, domain_event_publisher, "Публикует события об изменениях")
+Rel(registry_repository, home_registry_db, "Читает и записывает", "SQL")
+Rel(domain_event_publisher, message_broker, "Публикует события", "AMQP / Kafka")
+
+@enduml

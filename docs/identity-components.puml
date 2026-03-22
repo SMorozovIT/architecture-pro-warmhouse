@@ -1,0 +1,24 @@
+@startuml IdentityServiceComponents
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - Components\nIdentity & Access Service
+
+Container_Boundary(identity_service, "Identity & Access Service") {
+  Component(auth_api, "Auth API", "REST controller", "Принимает login, refresh и logout запросы.")
+  Component(token_service, "Token Service", "Application service", "Выпускает access/refresh tokens и валидирует их.")
+  Component(access_policy, "Access Policy", "Domain component", "Проверяет роли и права пользователя.")
+  Component(user_repository, "User Repository", "Persistence adapter", "Читает и сохраняет пользователей и refresh tokens.")
+}
+
+ContainerDb(identity_db, "Identity DB", "PostgreSQL", "Пользователи, роли, refresh tokens")
+Container(api_gateway, "API Gateway / BFF", "HTTP API", "Передаёт внешние запросы в сервис.")
+
+Rel(api_gateway, auth_api, "Передаёт auth-запросы", "HTTPS/JSON")
+Rel(auth_api, token_service, "Запускает сценарии логина и refresh")
+Rel(token_service, access_policy, "Проверяет разрешения")
+Rel(token_service, user_repository, "Загружает пользователей и сохраняет refresh tokens")
+Rel(user_repository, identity_db, "Читает и записывает", "SQL")
+
+@enduml

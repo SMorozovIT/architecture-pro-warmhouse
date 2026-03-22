@@ -1,0 +1,379 @@
+openapi: 3.0.3
+info:
+  title: Smart Home App API
+  version: 1.0.0
+  description: Main API for sensors and managed heating devices.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Health
+  - name: Sensors
+  - name: Devices
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/sensors:
+    get:
+      tags: [Sensors]
+      summary: List sensors
+      responses:
+        '200':
+          description: Sensor list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sensor'
+    post:
+      tags: [Sensors]
+      summary: Create a sensor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorCreate'
+      responses:
+        '201':
+          description: Sensor created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+  /api/v1/sensors/{id}:
+    get:
+      tags: [Sensors]
+      summary: Get sensor by ID
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+      responses:
+        '200':
+          description: Sensor details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '400':
+          description: Invalid sensor ID
+        '404':
+          description: Sensor not found
+    put:
+      tags: [Sensors]
+      summary: Update sensor
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorUpdate'
+      responses:
+        '200':
+          description: Updated sensor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+    delete:
+      tags: [Sensors]
+      summary: Delete sensor
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+      responses:
+        '200':
+          description: Sensor deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Sensor deleted successfully
+  /api/v1/sensors/{id}/value:
+    patch:
+      tags: [Sensors]
+      summary: Update sensor value and status
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorValueUpdate'
+      responses:
+        '200':
+          description: Sensor value updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Sensor value updated successfully
+  /api/v1/sensors/temperature/{location}:
+    get:
+      tags: [Sensors]
+      summary: Get live temperature by location
+      parameters:
+        - name: location
+          in: path
+          required: true
+          schema:
+            type: string
+            example: Living Room
+      responses:
+        '200':
+          description: Telemetry snapshot for location
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationTemperature'
+  /api/v1/devices:
+    get:
+      tags: [Devices]
+      summary: List devices
+      responses:
+        '200':
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+    post:
+      tags: [Devices]
+      summary: Create a device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreate'
+      responses:
+        '201':
+          description: Device created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+  /api/v1/devices/{id}:
+    get:
+      tags: [Devices]
+      summary: Get device by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: heater-1
+      responses:
+        '200':
+          description: Device details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+  /api/v1/devices/{id}/commands:
+    post:
+      tags: [Devices]
+      summary: Execute a device command
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: heater-1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCommandRequest'
+      responses:
+        '200':
+          description: Command applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+components:
+  parameters:
+    SensorId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        example: 1
+  schemas:
+    Sensor:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Living Room Sensor
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Living Room
+        value:
+          type: number
+          format: float
+          example: 22.4
+        unit:
+          type: string
+          example: C
+        status:
+          type: string
+          example: active
+        last_updated:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    SensorCreate:
+      type: object
+      required: [name, type, location]
+      properties:
+        name:
+          type: string
+          example: Hall Sensor
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Hall
+        unit:
+          type: string
+          example: C
+    SensorUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+        status:
+          type: string
+    SensorValueUpdate:
+      type: object
+      required: [value, status]
+      properties:
+        value:
+          type: number
+          format: float
+          example: 23.1
+        status:
+          type: string
+          example: active
+    LocationTemperature:
+      type: object
+      properties:
+        location:
+          type: string
+          example: Living Room
+        value:
+          type: number
+          format: float
+          example: 22.8
+        unit:
+          type: string
+          example: C
+        status:
+          type: string
+          example: active
+        timestamp:
+          type: string
+          format: date-time
+        description:
+          type: string
+          example: Randomly generated temperature reading
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          example: heater-1
+        name:
+          type: string
+          example: Living Room Heater
+        location:
+          type: string
+          example: Living Room
+        type:
+          type: string
+          example: heater
+        state:
+          type: string
+          example: off
+        status:
+          type: string
+          example: ready
+        last_command:
+          allOf:
+            - $ref: '#/components/schemas/DeviceCommand'
+          nullable: true
+    DeviceCreate:
+      type: object
+      required: [name, location]
+      properties:
+        id:
+          type: string
+          example: heater-office
+        name:
+          type: string
+          example: Office Heater
+        location:
+          type: string
+          example: Office
+    DeviceCommandRequest:
+      type: object
+      required: [command]
+      properties:
+        command:
+          type: string
+          enum: [turn_on, turn_off]
+    DeviceCommand:
+      type: object
+      properties:
+        command:
+          type: string
+          example: turn_on
+        executed_at:
+          type: string
+          format: date-time

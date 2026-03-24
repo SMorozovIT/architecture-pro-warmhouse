@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Telemetry Service API
+  version: 1.0.0
+  description: API for ingesting and reading temperature telemetry.
+servers:
+  - url: https://telemetry.smart-home.local/api/v1
+tags:
+  - name: Measurements
+  - name: Snapshots
+paths:
+  /measurements:
+    post:
+      tags: [Measurements]
+      summary: Ingest sensor measurement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasurementIngestRequest'
+      responses:
+        '202':
+          description: Measurement accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedResponse'
+  /sensors/{sensorId}/current:
+    get:
+      tags: [Snapshots]
+      summary: Get current sensor snapshot
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+      responses:
+        '200':
+          description: Current snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentSnapshot'
+        '404':
+          description: Snapshot not found
+  /sensors/{sensorId}/history:
+    get:
+      tags: [Measurements]
+      summary: Get historical measurements
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SensorId'
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Historical telemetry
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Measurement'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    SensorId:
+      name: sensorId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    MeasurementIngestRequest:
+      type: object
+      required: [sensorId, location, value, unit, measuredAt]
+      properties:
+        sensorId:
+          type: string
+          format: uuid
+        location:
+          type: string
+          example: Living Room
+        value:
+          type: number
+          format: float
+          example: 22.4
+        unit:
+          type: string
+          example: C
+        status:
+          type: string
+          example: ok
+        measuredAt:
+          type: string
+          format: date-time
+    AcceptedResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: accepted
+    CurrentSnapshot:
+      allOf:
+        - $ref: '#/components/schemas/Measurement'
+        - type: object
+          required: [updatedAt]
+          properties:
+            updatedAt:
+              type: string
+              format: date-time
+    Measurement:
+      type: object
+      required: [sensorId, value, unit, measuredAt]
+      properties:
+        sensorId:
+          type: string
+          format: uuid
+        location:
+          type: string
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+        status:
+          type: string
+        measuredAt:
+          type: string
+          format: date-time

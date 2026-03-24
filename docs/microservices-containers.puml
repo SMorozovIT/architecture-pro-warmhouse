@@ -1,0 +1,61 @@
+@startuml SmartHomeMicroservicesContainers
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - Containers\nSmart Home Microservice Ecosystem
+
+Person(user, "Пользователь", "Управляет отоплением и просматривает телеметрию дома.")
+
+System_Ext(sensors, "Температурные датчики", "IoT devices", "Отправляют показания температуры.")
+System_Ext(heaters, "Отопительные устройства", "IoT devices", "Получают команды включения и выключения.")
+
+System_Boundary(smarthome, "Smart Home Platform") {
+  Container(web_app, "Web App", "SPA / Web UI", "Пользовательский интерфейс для владельца дома.")
+  Container(api_gateway, "API Gateway / BFF", "HTTP API", "Единая точка входа, маршрутизация, агрегация и edge-auth.")
+
+  Container(identity_service, "Identity & Access Service", "Service", "Аутентификация пользователей, выпуск токенов и проверка прав.")
+  ContainerDb(identity_db, "Identity DB", "PostgreSQL", "Пользователи, учётные данные, роли и refresh tokens.")
+
+  Container(home_registry_service, "Home Registry Service", "Service", "Дома, комнаты, датчики, отопительные устройства и их принадлежность.")
+  ContainerDb(home_registry_db, "Home Registry DB", "PostgreSQL", "Каталог домов, комнат и оборудования.")
+
+  Container(telemetry_service, "Telemetry Service", "Service", "Приём, обработка и выдача температурных показаний.")
+  ContainerDb(telemetry_db, "Telemetry DB", "Timeseries/PostgreSQL", "Текущие и исторические значения телеметрии.")
+
+  Container(device_control_service, "Device Control Service", "Service", "Приём команд управления отоплением и отслеживание исполнения.")
+  ContainerDb(device_control_db, "Device Control DB", "PostgreSQL", "Команды, состояния устройств и журнал исполнения.")
+
+  Container(message_broker, "Message Broker", "Kafka / RabbitMQ", "Асинхронный обмен командами и доменными событиями.")
+
+  Container(legacy_monolith, "Legacy Smart Home Monolith", "Go / Gin", "Сохраняется на переходном этапе и постепенно теряет ответственность.")
+  ContainerDb(legacy_db, "Legacy DB", "PostgreSQL", "Данные монолита на период миграции.")
+}
+
+Rel(user, web_app, "Использует")
+Rel(web_app, api_gateway, "Вызывает API", "HTTPS/JSON")
+
+Rel(api_gateway, identity_service, "Аутентификация и проверка токенов", "HTTPS/JSON")
+Rel(api_gateway, home_registry_service, "Управление домами и устройствами", "HTTPS/JSON")
+Rel(api_gateway, telemetry_service, "Чтение текущих и исторических температур", "HTTPS/JSON")
+Rel(api_gateway, device_control_service, "Команды управления отоплением", "HTTPS/JSON")
+
+Rel(identity_service, identity_db, "Читает и записывает", "SQL")
+Rel(home_registry_service, home_registry_db, "Читает и записывает", "SQL")
+Rel(telemetry_service, telemetry_db, "Читает и записывает", "SQL")
+Rel(device_control_service, device_control_db, "Читает и записывает", "SQL")
+Rel(legacy_monolith, legacy_db, "Читает и записывает", "SQL")
+
+Rel(sensors, telemetry_service, "Публикуют показания", "HTTPS / MQTT adapter")
+Rel(telemetry_service, message_broker, "Публикует события телеметрии", "AMQP / Kafka")
+
+Rel(device_control_service, home_registry_service, "Запрашивает метаданные устройств и ownership", "HTTPS/JSON")
+Rel(device_control_service, message_broker, "Публикует команды отоплению и получает статусы", "AMQP / Kafka")
+Rel(message_broker, heaters, "Доставляет команды управления", "MQTT / adapter")
+Rel(heaters, message_broker, "Возвращают статусы исполнения", "MQTT / adapter")
+
+Rel(legacy_monolith, message_broker, "Публикует и потребляет интеграционные события", "AMQP / Kafka")
+Rel(legacy_monolith, home_registry_service, "В переходный период читает справочные данные", "HTTPS/JSON")
+Rel(legacy_monolith, telemetry_service, "Постепенно передаёт ответственность за телеметрию", "HTTPS/JSON")
+
+@enduml

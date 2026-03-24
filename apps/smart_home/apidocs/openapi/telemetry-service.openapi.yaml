@@ -1,0 +1,74 @@
+openapi: 3.0.3
+info:
+  title: Telemetry Service API
+  version: 1.0.0
+  description: Returns latest telemetry snapshots sourced from the temperature API.
+servers:
+  - url: http://localhost:8082
+paths:
+  /health:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/v1/telemetry/latest:
+    get:
+      summary: Get latest telemetry by sensorId or location
+      parameters:
+        - name: sensorId
+          in: query
+          schema:
+            type: string
+            example: '1'
+        - name: location
+          in: query
+          schema:
+            type: string
+            example: Living Room
+      responses:
+        '200':
+          description: Telemetry snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetrySnapshot'
+        '400':
+          description: sensorId or location is required
+        '502':
+          description: Failed to fetch telemetry from temperature API
+components:
+  schemas:
+    TelemetrySnapshot:
+      type: object
+      properties:
+        sensor_id:
+          type: string
+          example: '1'
+        location:
+          type: string
+          example: Living Room
+        value:
+          type: number
+          format: float
+        unit:
+          type: string
+          example: C
+        status:
+          type: string
+          example: active
+        sensor_type:
+          type: string
+          example: temperature
+        description:
+          type: string
+          example: Randomly generated temperature reading
+        timestamp:
+          type: string
+          format: date-time
+        history_size:
+          type: integer
+          example: 2
+        source:
+          type: string
+          example: temperature-api+cache

@@ -1,0 +1,43 @@
+@startuml HeatingCommandCode
+title UML Sequence - Heating Command Processing
+
+actor User as user
+participant "Web App / API Gateway" as gateway
+participant "CommandAPI" as api
+participant "CommandPolicy" as policy
+participant "HomeRegistryClient" as registry
+participant "CommandOrchestrator" as orchestrator
+database "CommandRepository" as repo
+participant "OutboxPublisher" as outbox
+queue "Message Broker" as broker
+participant "Device Adapter" as adapter
+participant "Heating Device" as device
+participant "StatusConsumer" as consumer
+
+user -> gateway : POST /heating-commands { deviceId, action=ON }
+gateway -> api : Forward authenticated request
+api -> policy : validate(userId, deviceId, action)
+policy -> registry : getDevice(deviceId)
+registry --> policy : device metadata + ownership
+policy --> api : command allowed
+
+api -> orchestrator : createCommand(userId, deviceId, action)
+orchestrator -> repo : save(command, status=PENDING)
+repo --> orchestrator : commandId
+orchestrator -> outbox : publish(CommandCreated)
+outbox -> broker : heating.command.requested
+orchestrator --> api : commandId, status=PENDING
+api --> gateway : 202 Accepted
+gateway --> user : command accepted
+
+broker -> adapter : heating.command.requested
+adapter -> device : turnOn()
+device --> adapter : ACK / execution result
+adapter -> broker : heating.command.status
+
+broker -> consumer : heating.command.status
+consumer -> repo : updateStatus(commandId, EXECUTED/FAILED)
+consumer -> outbox : publish(CommandCompleted)
+outbox -> broker : heating.command.completed
+
+@enduml

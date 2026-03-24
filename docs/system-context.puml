@@ -1,0 +1,23 @@
+@startuml SmartHomeSystemContext
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - System Context\nSmart Home Heating and Temperature Monitoring
+
+Person(user, "Пользователь", "Владелец дома, который управляет отоплением и просматривает температуру.")
+
+System_Boundary(monolith_boundary, "Монолитное приложение Smart Home") {
+  System(monolith, "Smart Home Monolith", "Go", "Единое приложение, содержащее HTTP API, бизнес-логику управления отоплением, обработку телеметрии и доступ к данным.")
+}
+
+SystemDb(postgres, "PostgreSQL", "Реляционная БД", "Хранит датчики, состояния отопления, показания температуры и служебные данные.")
+System_Ext(sensors, "Температурные датчики", "IoT devices", "Передают температурные данные из домов.")
+System_Ext(heating_devices, "Отопительные устройства", "Boilers / thermostats / relays", "Принимают команды включения и выключения отопления.")
+
+Rel(user, monolith, "Использует через веб-интерфейс / HTTP")
+Rel(monolith, postgres, "Читает и записывает данные", "SQL")
+Rel(sensors, monolith, "Передают телеметрию", "HTTP / синхронная интеграция")
+Rel(monolith, heating_devices, "Отправляет команды управления", "Синхронные вызовы")
+
+@enduml

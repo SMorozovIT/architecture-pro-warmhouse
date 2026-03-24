@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: Device Control Service API
+  version: 1.0.0
+  description: API for creating heating commands and tracking execution status.
+servers:
+  - url: https://device-control.smart-home.local/api/v1
+tags:
+  - name: Commands
+paths:
+  /commands/heating:
+    post:
+      tags: [Commands]
+      summary: Create heating command
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHeatingCommandRequest'
+      responses:
+        '202':
+          description: Command accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeatingCommand'
+  /commands/heating/{commandId}:
+    get:
+      tags: [Commands]
+      summary: Get command details and current status
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: Command state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeatingCommand'
+        '404':
+          description: Command not found
+  /commands/heating/{commandId}/statuses:
+    get:
+      tags: [Commands]
+      summary: Get command execution status history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: Status history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommandStatus'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CommandId:
+      name: commandId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreateHeatingCommandRequest:
+      type: object
+      required: [homeId, deviceId, action]
+      properties:
+        homeId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [turn_on, turn_off]
+        requestedBy:
+          type: string
+          format: uuid
+    HeatingCommand:
+      type: object
+      required: [id, homeId, deviceId, action, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        homeId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [turn_on, turn_off]
+        status:
+          type: string
+          enum: [created, queued, sent, acknowledged, failed]
+        createdAt:
+          type: string
+          format: date-time
+    CommandStatus:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [created, queued, sent, acknowledged, failed]
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: string

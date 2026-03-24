@@ -1,0 +1,33 @@
+@startuml DeviceControlComponents
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model - Components\nDevice Control Service
+
+Container_Boundary(device_control_service, "Device Control Service") {
+  Component(command_api, "Command API", "REST controller", "Принимает команды включения и выключения отопления.")
+  Component(command_policy, "Command Policy", "Domain component", "Проверяет допустимость команды и бизнес-ограничения.")
+  Component(command_orchestrator, "Command Orchestrator", "Application service", "Создаёт команду, переводит её по состояниям и координирует исполнение.")
+  Component(command_repository, "Command Repository", "Persistence adapter", "Хранит команды, статусы и состояния устройств.")
+  Component(outbox_publisher, "Outbox Publisher", "Integration adapter", "Публикует команды и события в брокер без потери сообщений.")
+  Component(status_consumer, "Status Consumer", "Message consumer", "Получает статусы от устройств и завершает команду.")
+}
+
+ContainerDb(device_control_db, "Device Control DB", "PostgreSQL", "Команды, статусы, device shadow")
+Container(api_gateway, "API Gateway / BFF", "HTTP API", "Внешняя точка входа.")
+Container(home_registry_service, "Home Registry Service", "Service", "Метаданные устройств и ownership.")
+Container(message_broker, "Message Broker", "Kafka / RabbitMQ", "Команды и статусы устройств.")
+
+Rel(api_gateway, command_api, "Передаёт команды управления", "HTTPS/JSON")
+Rel(command_api, command_policy, "Проверяет корректность и ограничения")
+Rel(command_api, command_orchestrator, "Запускает сценарий исполнения")
+Rel(command_policy, home_registry_service, "Проверяет принадлежность и capability устройства", "HTTPS/JSON")
+Rel(command_orchestrator, command_repository, "Сохраняет команду и состояние")
+Rel(command_orchestrator, outbox_publisher, "Публикует device command")
+Rel(outbox_publisher, message_broker, "Публикует команду", "AMQP / Kafka")
+Rel(message_broker, status_consumer, "Доставляет статус исполнения", "AMQP / Kafka")
+Rel(status_consumer, command_repository, "Обновляет финальный статус")
+Rel(command_repository, device_control_db, "Читает и записывает", "SQL")
+
+@enduml

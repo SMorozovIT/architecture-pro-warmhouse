@@ -44,10 +44,17 @@ entity "refresh_tokens" as refresh_tokens {
 entity "homes" as homes {
   * id : uuid <<PK>>
   --
-  owner_id : uuid <<FK>>
   name : varchar
   address : varchar
   created_at : timestamptz
+}
+
+entity "home_users" as home_users {
+  * home_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  --
+  access_type : varchar
+  added_at : timestamptz
 }
 
 entity "rooms" as rooms {
@@ -119,7 +126,8 @@ entity "device_status_history" as device_status_history {
 roles ||--o{ user_roles : grants
 users ||--o{ user_roles : receives
 users ||--o{ refresh_tokens : owns
-users ||--o{ homes : owns
+users ||--o{ home_users : has_access
+homes ||--o{ home_users : includes
 homes ||--o{ rooms : contains
 rooms ||--o{ sensors : contains
 rooms ||--o{ heating_devices : contains
